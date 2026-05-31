@@ -1,23 +1,24 @@
-# ⚡ NEURONE v8.0 — Universal Hybrid AI Agent
+# ⚡ NEURONE v8.0 — Universal AI Agent (OFFLINE)
+
+> **API KEY KERAK EMAS!** O'zi mustaqil ishlaydi!
 
 ## 🚀 Imkoniyatlar
 
-| Modul | Tavsif |
-|-------|--------|
-| 💬 AI Chat | ChatGPT/Claude kabi savol-javob |
-| 💻 Kod Yozish | Har qanday tilda kod generatsiya |
-| 🎨 Rasm Yaratish | AI Art (DALL-E/Midjourney kabi) |
-| 🎬 Video Yaratish | AI Video generatsiya |
-| 🌐 Internet Qidiruv | Har qanday ma'lumotni topish |
-| 🖥️ Tizim Boshqaruv | Kompyuter nazorati (Alisa kabi) |
-| 🎵 Musiqa/Media | YouTube orqali musiqa |
-| 🎮 O'yin Modlar | Mod/hack/script yaratish |
-| 📁 Fayl Manager | Fayllarni boshqarish |
+| Modul | Tavsif | API kerakmi? |
+|-------|--------|:---:|
+| 💬 AI Chat | Aqlli savol-javob, bilimlar bazasi, hazillar | ❌ |
+| 💻 Kod Yozish | Snake, Calculator, Web, Telegram Bot, Todo | ❌ |
+| 🎨 Rasm Yaratish | Pollinations.ai (bepul, kalit kerak emas) | ❌ |
+| 🌐 Internet | DuckDuckGo (bepul API) + brauzer qidiruv | ❌ |
+| 🖥️ Tizim | Dastur ochish, IP, disk info, terminal | ❌ |
+| 🎵 Musiqa | YouTube orqali musiqa qo'yish | ❌ |
+| 📁 Fayllar | Yaratish, ko'rish, o'chirish | ❌ |
+| 🧮 Kalkulyator | Har qanday matematik ifoda | ❌ |
 
 ## 📦 O'rnatish
 
 ```bash
-pip install -r requirements.txt
+pip install customtkinter
 ```
 
 ## ▶️ Ishga tushirish
@@ -28,19 +29,30 @@ python neurone_v8.py
 
 ## 💡 Buyruqlar
 
-- `salom` — salomlashish
-- `rasm chiz: kosmik qiz` — rasm yaratish
-- `kod yoz: snake game python` — kod yaratish
-- `qidir: python tutorial` — internet qidiruv
-- `och: chrome` — dastur ochish
-- `tizim info` — tizim ma'lumoti
-- `musiqa: lofi` — YouTube'dan musiqa
-- `fayl yarat: test.py` — fayl yaratish
+```
+salom                    → AI salomlashadi
+25 * 4 + 10             → Kalkulyator
+kod: snake game         → Snake o'yini kodi
+kod: calculator         → Kalkulyator dasturi
+kod: web                → HTML sayt
+rasm: anime girl        → AI rasm yaratadi
+qidir: python darslar   → Internet qidiruv
+och: chrome             → Chrome ochadi
+tizim info              → Kompyuter haqida
+musiqa: lofi            → YouTube ochadi
+fayl yarat: test.py     → Fayl yaratadi
+```
 
 ## 🎯 Texnologiyalar
 
-- Python + CustomTkinter (zamonaviy interfeys)
-- FreeModel API (AI chat va kod)
-- Pollinations AI (rasm/video)
-- DuckDuckGo API (internet qidiruv)
-- OS integration (tizim boshqaruvi)
+- **Python + CustomTkinter** — zamonaviy interfeys
+- **Pollinations.ai** — bepul rasm yaratish (API key KERAK EMAS)
+- **DuckDuckGo API** — bepul internet qidiruv
+- **Offline AI Engine** — o'zi ichida bilimlar bazasi
+- **OS integration** — kompyuter boshqaruvi
+
+## ⚠️ Muhim
+
+- Internet faqat rasm va qidiruv uchun kerak
+- Chat, kod, kalkulyator, fayllar — **to'liq offline** ishlaydi
+- Hech qanday API key, ro'yxatdan o'tish kerak EMAS!

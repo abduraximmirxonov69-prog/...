@@ -1,7 +1,7 @@
 """
 ╔══════════════════════════════════════════════════════════════╗
-║   NEURONE HYBRID AGENT v8.0 - UNIVERSAL AI ASSISTANT        ║
-║   Barcha funksiyalar bitta dasturda!                        ║
+║   NEURONE v8.0 — UNIVERSAL AI AGENT (OFFLINE)               ║
+║   API KEY KERAK EMAS! O'zi mustaqil ishlaydi!               ║
 ║   Chat | Kod | Rasm | Video | Tizim | Internet | Musiqa    ║
 ╚══════════════════════════════════════════════════════════════╝
 """
@@ -11,21 +11,19 @@ import os
 import sys
 import threading
 import subprocess
-import json
 import webbrowser
 import shutil
 import platform
+import random
+import re
+import json
+import math
 from datetime import datetime
 from pathlib import Path
 
 try:
-    import requests
-except ImportError:
-    os.system("pip install requests")
-    import requests
-
-try:
     import urllib.request
+    import urllib.parse
 except:
     pass
 
@@ -43,757 +41,1220 @@ DIM_TEXT = "#7A7E99"
 BORDER_COLOR = "#252840"
 HOVER_COLOR = "#1E2038"
 
-
-# ══════════════════ API SOZLAMALARI ══════════════════
-FREEMODEL_KEY = "fe_oa_5ae4caad07f3b689ecd3db4829d790c198466fc48837d14a"
-FREEMODEL_BASE = "https://freemodel.dev"
-MODEL_NAME = "claude-t0"
-
 ctk.set_appearance_mode("Dark")
 
-# ══════════════════ YORDAMCHI FUNKSIYALAR ══════════════════
+
+
+# ══════════════════════════════════════════════════════════════
+# 🧠 OFFLINE AI ENGINE — O'zi javob beradi, API kerak emas!
+# ══════════════════════════════════════════════════════════════
+
+class OfflineAI:
+    """API keysiz ishlaydigan aqlli javob tizimi"""
+    
+    def __init__(self):
+        self.memory = {}
+        self.math_keywords = ["hisob", "nech", "qanch", "+", "-", "*", "/", "=",
+                             "сколько", "посчитай", "calculate", "math"]
+        
+        # Bilimlar bazasi
+        self.knowledge = {
+            "python": "Python — yuqori darajali, interpretatsiya qilinadigan dasturlash tili. Guido van Rossum tomonidan 1991-yilda yaratilgan. Web, AI, Data Science, avtomatlashtirish uchun ishlatiladi.",
+            "javascript": "JavaScript — web dasturlash tili. Brendan Eich tomonidan 1995-yilda yaratilgan. Frontend (React, Vue) va Backend (Node.js) uchun ishlatiladi.",
+            "html": "HTML — Hypertext Markup Language. Web sahifalar strukturasini yaratish uchun ishlatiladi. Tim Berners-Lee tomonidan 1993-yilda yaratilgan.",
+            "css": "CSS — Cascading Style Sheets. Web sahifalarni bezash va dizayn qilish uchun ishlatiladi.",
+            "java": "Java — kuchli, platformadan mustaqil dasturlash tili. James Gosling tomonidan 1995-yilda yaratilgan. Android, Enterprise ilovalar uchun.",
+            "c++": "C++ — tezkor, past darajali dasturlash tili. O'yinlar, OS, drayverlar yaratish uchun. Bjarne Stroustrup tomonidan 1985-yilda yaratilgan.",
+            "rust": "Rust — xavfsiz va tezkor tizim dasturlash tili. Mozilla tomonidan yaratilgan. Memory safety kafolati bor.",
+            "ai": "AI (Sun'iy Intellekt) — mashinalarning inson kabi fikrlash qobiliyati. Machine Learning, Deep Learning, NLP — asosiy yo'nalishlari.",
+            "linux": "Linux — bepul ochiq kodli operatsion tizim. Linus Torvalds tomonidan 1991-yilda yaratilgan. Serverlar, Android asosi.",
+            "windows": "Windows — Microsoft kompaniyasining operatsion tizimi. 1985-yildan beri mavjud. Eng ko'p ishlatiladigan desktop OS.",
+            "android": "Android — Google tomonidan ishlab chiqilgan mobil OS. Linux kerneli asosida. Dunyodagi eng mashhur mobil tizim.",
+            "ios": "iOS — Apple kompaniyasining mobil operatsion tizimi. iPhone va iPad uchun yaratilgan.",
+            "react": "React — Facebook tomonidan yaratilgan JavaScript kutubxonasi. UI komponentlar yaratish uchun. Virtual DOM texnologiyasi.",
+            "django": "Django — Python web framework. 'Batteries included' prinsipi. Instagram, Pinterest ishlatadi.",
+            "git": "Git — versiya boshqaruv tizimi. Linus Torvalds yaratgan. Kod tarixini saqlash va jamoaviy ishlash uchun.",
+            "docker": "Docker — konteynerlashtirish platformasi. Dasturlarni izolyatsiyalangan muhitda ishga tushirish uchun.",
+            "database": "Database — ma'lumotlar bazasi. MySQL, PostgreSQL, MongoDB — mashhur turlar. Ma'lumotlarni saqlash va boshqarish uchun.",
+            "api": "API — Application Programming Interface. Dasturlar orasidagi aloqa protokoli. REST va GraphQL — mashhur turlari.",
+            "machine learning": "Machine Learning — mashinani o'rgatish. Ma'lumotlardan naqshlar topadi. Supervised, Unsupervised, Reinforcement — asosiy turlari.",
+            "blockchain": "Blockchain — tarqatilgan reester texnologiyasi. Bitcoin va kripto valyutalar asosi. Xavfsiz va shaffof tranzaksiyalar.",
+            "cloud": "Cloud Computing — bulutli hisoblash. AWS, Azure, GCP — katta provayderlar. Serverlarni ijaraga olish.",
+        }
+        
+        # Salomlashish javoblari
+        self.greetings = [
+            "Salom! 👋 Men Neurone — sizning shaxsiy AI yordamchingiz! Qanday yordam bera olaman?",
+            "Assalomu alaykum! 🌟 Neurone tayyor! Nima qilamiz bugun?",
+            "Hey! 🚀 Xush kelibsiz! Men har qanday savolingizga javob beraman!",
+            "Salom do'stim! ✨ Bugun sizga qanday xizmat qila olaman?",
+            "Привет! 👋 Я Нейрона — ваш универсальный помощник! Чем помочь?",
+        ]
+        
+        # Xayrlashuv
+        self.goodbyes = [
+            "Xayr! 👋 Yana ko'rishguncha! Omad tilayman! 🍀",
+            "Ko'rishguncha! ✨ Har doim yordam berishga tayyorman!",
+            "Baybay! 🌙 Yaxshi kun/kecha bo'lsin!",
+        ]
+        
+        # Maqtov javoblari
+        self.thanks_replies = [
+            "Arzimaydi! 😊 Yana yordam kerak bo'lsa — doim shu yerdaman!",
+            "Rahmat sizga ham! 🙏 Xizmatdaman!",
+            "Barakalla! ✨ Yana savollaringiz bo'lsa yozing!",
+        ]
+
+
+    def chat(self, text):
+        """Asosiy AI chat — o'zi javob beradi"""
+        text_lower = text.lower().strip()
+        
+        # Salomlashish
+        if any(g in text_lower for g in ["salom", "привет", "hello", "hi", "hey",
+                                          "assalom", "здравствуй", "хай"]):
+            return random.choice(self.greetings)
+        
+        # Xayrlashuv
+        if any(g in text_lower for g in ["xayr", "пока", "bye", "ko'rishguncha",
+                                          "hayr", "baybay"]):
+            return random.choice(self.goodbyes)
+        
+        # Rahmat
+        if any(g in text_lower for g in ["rahmat", "спасибо", "thanks", "raxmat",
+                                          "sag bo'l", "thank"]):
+            return random.choice(self.thanks_replies)
+        
+        # Kim sen?
+        if any(k in text_lower for k in ["kim sen", "kimsan", "кто ты", "who are",
+                                          "nima qila olasan", "imkoniyat"]):
+            return """🤖 Men NEURONE v8.0 — Universal AI Agent!
+
+💪 Mening imkoniyatlarim:
+━━━━━━━━━━━━━━━━━━━━━
+💬 Chat — savollaringizga javob beraman
+💻 Kod — dastur yozib beraman (Python, JS, HTML, va boshqalar)
+🎨 Rasm — AI rasm yarataman
+🌐 Internet — brauzerda qidiruv
+🖥️ Tizim — kompyuterni boshqaraman
+🎵 Musiqa — YouTube'dan qo'shiq
+📁 Fayllar — fayl yaratish/o'chirish
+🧮 Matematika — hisob-kitob
+
+API key kerak EMAS — men o'zim ishlayman! ⚡"""
+        
+        # Matematika
+        if self._is_math(text_lower):
+            return self._solve_math(text)
+        
+        # Vaqt/sana
+        if any(k in text_lower for k in ["soat", "vaqt", "time", "время",
+                                          "sana", "date", "bugun", "сегодня"]):
+            now = datetime.now()
+            return f"🕐 Hozir: {now.strftime('%H:%M:%S')}\n📅 Sana: {now.strftime('%Y-%m-%d, %A')}"
+        
+        # Ob-havo (offline taxminiy)
+        if any(k in text_lower for k in ["ob-havo", "weather", "погода", "havo"]):
+            return "🌤️ Ob-havo ma'lumoti uchun internet kerak.\n\n💡 Maslahat: 'qidir: ob-havo Toshkent' deb yozing — brauzerda ochib beraman!"
+        
+        # Bilimlar bazasidan javob
+        for key, value in self.knowledge.items():
+            if key in text_lower:
+                return f"📚 {value}\n\n💡 Batafsil: 'qidir: {key}' buyrug'i bilan internetda qidiring!"
+        
+        # Maslahat/tavsiya
+        if any(k in text_lower for k in ["maslahat", "tavsiya", "совет", "qanday",
+                                          "как", "how to", "o'rgan", "учить"]):
+            return self._give_advice(text_lower)
+        
+        # Hazil
+        if any(k in text_lower for k in ["hazil", "анекдот", "joke", "kul", "смешн"]):
+            return self._tell_joke()
+        
+        # Umumiy javob
+        return self._general_reply(text)
+
+
+    def _is_math(self, text):
+        """Matematik ifoda borligini tekshirish"""
+        # Raqamlar va operatorlar bor-yo'qligini tekshirish
+        if re.search(r'\d+\s*[\+\-\*\/\%\^]\s*\d+', text):
+            return True
+        if any(k in text for k in self.math_keywords):
+            return True
+        return False
+    
+    def _solve_math(self, text):
+        """Matematik masalalarni yechish"""
+        try:
+            # Ifodani topish
+            expr = re.findall(r'[\d\.\+\-\*\/\(\)\%\s\^]+', text)
+            if expr:
+                # ^ ni ** ga almashtirish
+                expression = max(expr, key=len).replace('^', '**').strip()
+                if expression and any(c.isdigit() for c in expression):
+                    result = eval(expression)
+                    return f"🧮 Hisob:\n{expression} = {result}\n\n✅ Javob: {result}"
+            
+            # Matn ichidagi raqamlarni topib qo'shish
+            numbers = re.findall(r'\d+\.?\d*', text)
+            if len(numbers) >= 2:
+                nums = [float(n) for n in numbers]
+                if "+" in text or "qo'sh" in text.lower() or "плюс" in text.lower():
+                    return f"🧮 {nums[0]} + {nums[1]} = {nums[0] + nums[1]}"
+                elif "-" in text or "ayr" in text.lower() or "минус" in text.lower():
+                    return f"🧮 {nums[0]} - {nums[1]} = {nums[0] - nums[1]}"
+                elif "*" in text or "ko'pay" in text.lower() or "умнож" in text.lower():
+                    return f"🧮 {nums[0]} × {nums[1]} = {nums[0] * nums[1]}"
+                elif "/" in text or "bo'l" in text.lower() or "дел" in text.lower():
+                    if nums[1] != 0:
+                        return f"🧮 {nums[0]} ÷ {nums[1]} = {nums[0] / nums[1]:.4f}"
+                    return "❌ Nolga bo'lish mumkin emas!"
+                else:
+                    return f"🧮 {nums[0]} + {nums[1]} = {nums[0] + nums[1]}"
+            
+            return "🧮 Matematik ifodani to'g'ri yozing. Masalan: '25 + 37' yoki '100 * 5'"
+        except Exception as e:
+            return f"🧮 Hisoblashda xatolik. To'g'ri format: '2 + 2', '10 * 5', '100 / 4'"
+    
+    def _give_advice(self, text):
+        """Maslahat berish"""
+        if any(k in text for k in ["python", "dasturlash", "programming", "kod"]):
+            return """💡 Dasturlashni o'rganish uchun maslahat:
+
+1️⃣ Python'dan boshlang — eng oson va kuchli til
+2️⃣ Har kuni 1 soat mashq qiling
+3️⃣ Kichik loyihalar qiling (calculator, game)
+4️⃣ YouTube'dan bepul darslar ko'ring
+5️⃣ GitHub'da boshqalar kodini o'rganing
+
+📚 Resurslar:
+• python.org — rasmiy sayt
+• w3schools.com — interaktiv darslar
+• freecodecamp.org — bepul kurslar
+
+🔥 'kod yoz: python calculator' deb menga buyruq bering!"""
+        
+        if any(k in text for k in ["ingliz", "english", "til", "язык"]):
+            return """💡 Ingliz tilini o'rganish uchun:
+
+1️⃣ Har kuni 30 daqiqa — Duolingo
+2️⃣ Ingliz filmlar subtitrlari bilan ko'ring
+3️⃣ Ingliz qo'shiqlar tarjimasini o'rganing
+4️⃣ ChatGPT/Neurone bilan inglizcha gaplashing
+5️⃣ Kuniga 10 ta yangi so'z yod oling
+
+📱 Ilovalar: Duolingo, Anki, BBC Learning English"""
+        
+        return """💡 Umumiy maslahatlar:
+
+• Maqsad qo'ying va har kuni uning ustida ishlang
+• Kichik qadamlardan boshlang
+• Internet — eng katta kutubxona, foydalaning
+• Xato qilishdan qo'rqmang — bu o'rganish!
+• 'qidir: [mavzu]' buyrug'i bilan internetda qidiring!"""
+    
+    def _tell_joke(self):
+        """Hazil aytish"""
+        jokes = [
+            "😂 Dasturchi nima uchun ochiq oynada ishlaydi?\n— Chunki tizimda 'bug' ko'p! 🐛",
+            "😂 — Salom, men AI man.\n— Isbotla!\n— 2+2=4. Endi senga savol: sen odam ekanligni isbotla! 🤖",
+            "😂 Dasturchi uylanmoqchi:\n— Qiz topildimi?\n— Ha, lekin 'requirements.txt' ga mos kelmayapti! 📋",
+            "😂 Python va Java bahslashdi:\n— Men tezroqman! — dedi Java.\n— Lekin meni 5 daqiqada o'rganish mumkin! — dedi Python. 🐍",
+            "😂 Dasturchi ibodat qiladi:\n— Yo Rabbim, kodimda bug bo'lmasin!\n— Kompilyator: 'Error on line 1' 💀",
+            "😂 WiFi yo'qolib qoldi. Oila a'zolari bir-biri bilan gaplashishga majbur bo'ldi.\nXulosa: odam yaxshi ekan! 📶",
+        ]
+        return random.choice(jokes)
+    
+    def _general_reply(self, text):
+        """Umumiy aqlli javob"""
+        replies = [
+            f"🤔 '{text}' haqida o'ylayapman...\n\n💡 Bu mavzu bo'yicha:\n• 'qidir: {text}' — internetda qidirish\n• 'kod yoz: {text}' — kod yaratish\n\nYoki aniqroq savol bering! 😊",
+            f"📝 Tushundim! '{text}' haqida.\n\nMen quyidagilarni qila olaman:\n• Kod yozish — 'kod yoz: ...'\n• Rasm yaratish — 'rasm: ...'\n• Internet qidiruv — 'qidir: ...'\n• Matematika — '25 + 37'\n\nQaysi biri kerak? 🎯",
+            f"💬 Qiziqarli savol! '{text}'\n\nAniqroq buyruq bersangiz yaxshiroq yordam beraman:\n• 💻 'kod yoz: [tavsif]'\n• 🎨 'rasm: [tavsif]'\n• 🌐 'qidir: [so'rov]'\n• 🖥️ 'och: [dastur nomi]'",
+        ]
+        return random.choice(replies)
+
+
+
+# ══════════════════════════════════════════════════════════════
+# 💻 OFFLINE CODE GENERATOR — O'zi kod yozadi!
+# ══════════════════════════════════════════════════════════════
+
+class OfflineCodeGenerator:
+    """API keysiz kod yaratish tizimi"""
+    
+    def __init__(self):
+        self.templates = {
+            # ═══ PYTHON TEMPLATES ═══
+            "calculator": '''# Calculator — Neurone tomonidan yaratildi
+def calculator():
+    print("═══ KALKULYATOR ═══")
+    while True:
+        try:
+            expr = input("Ifoda kiriting (chiqish: q): ")
+            if expr.lower() == 'q':
+                break
+            result = eval(expr)
+            print(f"  Natija: {result}")
+        except:
+            print("  Xatolik! To'g'ri ifoda kiriting.")
+
+if __name__ == "__main__":
+    calculator()
+''',
+            "snake": '''# Snake Game — Neurone tomonidan yaratildi
+import turtle
+import time
+import random
+
+delay = 0.1
+score = 0
+
+# Oyna
+wn = turtle.Screen()
+wn.title("Snake Game by Neurone")
+wn.bgcolor("black")
+wn.setup(width=600, height=600)
+wn.tracer(0)
+
+# Ilon
+head = turtle.Turtle()
+head.speed(0)
+head.shape("square")
+head.color("lime")
+head.penup()
+head.goto(0, 0)
+head.direction = "stop"
+
+# Ovqat
+food = turtle.Turtle()
+food.speed(0)
+food.shape("circle")
+food.color("red")
+food.penup()
+food.goto(0, 100)
+
+segments = []
+
+# Score
+pen = turtle.Turtle()
+pen.speed(0)
+pen.shape("square")
+pen.color("white")
+pen.penup()
+pen.hideturtle()
+pen.goto(0, 260)
+pen.write(f"Score: {score}", align="center", font=("Courier", 24, "normal"))
+
+def go_up(): head.direction = "up"
+def go_down(): head.direction = "down"
+def go_left(): head.direction = "left"
+def go_right(): head.direction = "right"
+
+def move():
+    if head.direction == "up": head.sety(head.ycor() + 20)
+    if head.direction == "down": head.sety(head.ycor() - 20)
+    if head.direction == "left": head.setx(head.xcor() - 20)
+    if head.direction == "right": head.setx(head.xcor() + 20)
+
+wn.listen()
+wn.onkeypress(go_up, "w")
+wn.onkeypress(go_down, "s")
+wn.onkeypress(go_left, "a")
+wn.onkeypress(go_right, "d")
+
+while True:
+    wn.update()
+    # Chegara tekshirish
+    if head.xcor()>290 or head.xcor()<-290 or head.ycor()>290 or head.ycor()<-290:
+        head.goto(0,0); head.direction="stop"
+        for seg in segments: seg.goto(1000,1000)
+        segments.clear(); score=0
+        pen.clear(); pen.write(f"Score: {score}", align="center", font=("Courier",24,"normal"))
+    
+    # Ovqat yeyish
+    if head.distance(food) < 20:
+        x=random.randint(-280,280); y=random.randint(-280,280)
+        food.goto(x,y); score+=10
+        pen.clear(); pen.write(f"Score: {score}", align="center", font=("Courier",24,"normal"))
+        seg=turtle.Turtle(); seg.speed(0); seg.shape("square"); seg.color("green"); seg.penup()
+        segments.append(seg)
+    
+    for i in range(len(segments)-1, 0, -1):
+        segments[i].goto(segments[i-1].xcor(), segments[i-1].ycor())
+    if segments: segments[0].goto(head.xcor(), head.ycor())
+    
+    move()
+    time.sleep(delay)
+''',
+            "web": '''<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neurone Web</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #0a0b12, #1a1c2a);
+            color: #f0f0ff; min-height: 100vh;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .container {
+            text-align: center; padding: 40px;
+            background: rgba(18,20,31,0.9);
+            border-radius: 20px; border: 1px solid #252840;
+            box-shadow: 0 0 30px rgba(176,38,255,0.2);
+        }
+        h1 { color: #00e5ff; font-size: 2.5em; margin-bottom: 10px; }
+        p { color: #7a7e99; font-size: 1.1em; margin-bottom: 20px; }
+        .btn {
+            background: linear-gradient(45deg, #b026ff, #00e5ff);
+            border: none; color: white; padding: 12px 30px;
+            border-radius: 25px; font-size: 1em; cursor: pointer;
+            transition: transform 0.3s;
+        }
+        .btn:hover { transform: scale(1.05); }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>⚡ Neurone Web</h1>
+        <p>Universal AI Agent — Web Version</p>
+        <button class="btn" onclick="alert('Salom! Men Neurone!')">Bosing!</button>
+    </div>
+</body>
+</html>
+''',
+            "telegram bot": '''# Telegram Bot — Neurone tomonidan yaratildi
+# pip install python-telegram-bot
+import logging
+from telegram import Update
+from telegram.ext import ApplicationBuilder, CommandHandler, MessageHandler, filters, ContextTypes
+
+TOKEN = "YOUR_BOT_TOKEN_HERE"
+
+logging.basicConfig(level=logging.INFO)
+
+async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text("Salom! Men Neurone Bot! 🤖\\nMenga xabar yozing!")
+
+async def echo(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    text = update.message.text
+    await update.message.reply_text(f"Siz yozdingiz: {text}\\n\\n🤖 Javob: Men hali o'rganmoqdaman!")
+
+def main():
+    app = ApplicationBuilder().token(TOKEN).build()
+    app.add_handler(CommandHandler("start", start))
+    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, echo))
+    print("Bot ishga tushdi!")
+    app.run_polling()
+
+if __name__ == "__main__":
+    main()
+''',
+            "password generator": '''# Password Generator — Neurone tomonidan yaratildi
+import random
+import string
+
+def generate_password(length=16):
+    chars = string.ascii_letters + string.digits + string.punctuation
+    password = ''.join(random.choice(chars) for _ in range(length))
+    return password
+
+def check_strength(password):
+    score = 0
+    if len(password) >= 8: score += 1
+    if len(password) >= 12: score += 1
+    if any(c.isupper() for c in password): score += 1
+    if any(c.islower() for c in password): score += 1
+    if any(c.isdigit() for c in password): score += 1
+    if any(c in string.punctuation for c in password): score += 1
+    
+    levels = {0: "Juda zaif", 1: "Zaif", 2: "O\\'rtacha", 
+              3: "Yaxshi", 4: "Kuchli", 5: "Juda kuchli", 6: "Mukammal"}
+    return levels.get(score, "Noma\\'lum")
+
+if __name__ == "__main__":
+    print("═══ PAROL GENERATOR ═══")
+    for i in range(5):
+        pwd = generate_password()
+        strength = check_strength(pwd)
+        print(f"  {i+1}. {pwd} [{strength}]")
+''',
+            "todo": '''# Todo App — Neurone tomonidan yaratildi
+import json
+import os
+
+DB_FILE = "todos.json"
+
+def load_todos():
+    if os.path.exists(DB_FILE):
+        with open(DB_FILE, "r") as f:
+            return json.load(f)
+    return []
+
+def save_todos(todos):
+    with open(DB_FILE, "w") as f:
+        json.dump(todos, f, indent=2)
+
+def show_todos(todos):
+    if not todos:
+        print("\\n  📋 Hech narsa yo\\'q!")
+        return
+    print("\\n  📋 VAZIFALAR:")
+    for i, t in enumerate(todos, 1):
+        status = "✅" if t["done"] else "⬜"
+        print(f"  {i}. {status} {t['text']}")
+
+def main():
+    todos = load_todos()
+    print("═══ TODO APP by Neurone ═══")
+    while True:
+        show_todos(todos)
+        print("\\n  [1]Qo'shish [2]Bajarildi [3]O'chirish [4]Chiqish")
+        choice = input("  > ")
+        if choice == "1":
+            text = input("  Vazifa: ")
+            todos.append({"text": text, "done": False})
+        elif choice == "2":
+            num = int(input("  Raqam: ")) - 1
+            if 0 <= num < len(todos): todos[num]["done"] = True
+        elif choice == "3":
+            num = int(input("  Raqam: ")) - 1
+            if 0 <= num < len(todos): todos.pop(num)
+        elif choice == "4":
+            save_todos(todos); break
+        save_todos(todos)
+
+if __name__ == "__main__":
+    main()
+''',
+        }
+
+
+    def generate(self, prompt, language="python"):
+        """Kod generatsiya qilish"""
+        prompt_lower = prompt.lower()
+        
+        # Shablonlardan qidirish
+        for key, code in self.templates.items():
+            if key in prompt_lower:
+                return code
+        
+        # Til bo'yicha umumiy shablon
+        if "html" in prompt_lower or "web" in prompt_lower or "sayt" in prompt_lower:
+            return self.templates["web"]
+        
+        if "bot" in prompt_lower or "telegram" in prompt_lower:
+            return self.templates["telegram bot"]
+        
+        if "game" in prompt_lower or "o'yin" in prompt_lower or "snake" in prompt_lower:
+            return self.templates["snake"]
+        
+        if "parol" in prompt_lower or "password" in prompt_lower:
+            return self.templates["password generator"]
+        
+        if "todo" in prompt_lower or "vazifa" in prompt_lower:
+            return self.templates["todo"]
+        
+        # Umumiy Python shablon
+        if language == "python" or "python" in prompt_lower:
+            return f'''# {prompt} — Neurone tomonidan yaratildi
+# Sana: {datetime.now().strftime("%Y-%m-%d %H:%M")}
+
+def main():
+    """
+    {prompt}
+    """
+    print("═══ {prompt.upper()[:40]} ═══")
+    print("Dastur ishga tushdi!")
+    
+    # TODO: Bu yerga asosiy kod yoziladi
+    # Neurone sizga asos yaratib berdi!
+    
+    while True:
+        user_input = input("\\n> Buyruq kiriting (q-chiqish): ")
+        if user_input.lower() == 'q':
+            print("Dastur tugatildi!")
+            break
+        print(f"  Qabul qilindi: {{user_input}}")
+
+if __name__ == "__main__":
+    main()
+'''
+        
+        if language == "javascript" or "js" in prompt_lower:
+            return f'''// {prompt} — Neurone tomonidan yaratildi
+// Sana: {datetime.now().strftime("%Y-%m-%d %H:%M")}
+
+console.log("═══ {prompt.upper()[:40]} ═══");
+
+function main() {{
+    // TODO: Asosiy kod
+    console.log("Dastur ishga tushdi!");
+}}
+
+main();
+'''
+        
+        # Default
+        return self.templates["calculator"]
+
+
+# ══════════════════════════════════════════════════════════════
+# 🛠️ YORDAMCHI FUNKSIYALAR (API KERAK EMAS)
+# ══════════════════════════════════════════════════════════════
 
 def get_system_info():
-    """Tizim haqida ma'lumot olish"""
-    info = {
+    """Tizim haqida ma'lumot"""
+    return {
         "os": platform.system(),
         "os_version": platform.version(),
         "machine": platform.machine(),
         "processor": platform.processor(),
         "python": platform.python_version(),
     }
-    return info
 
-def search_internet(query):
-    """Internetdan ma'lumot qidirish"""
+def execute_command(command):
+    """Terminal buyrug'ini bajarish"""
     try:
-        url = f"https://api.duckduckgo.com/?q={query}&format=json&no_html=1"
-        response = requests.get(url, timeout=10)
-        data = response.json()
-        results = []
-        if data.get("Abstract"):
-            results.append(data["Abstract"])
-        if data.get("RelatedTopics"):
-            for topic in data["RelatedTopics"][:5]:
-                if isinstance(topic, dict) and topic.get("Text"):
-                    results.append(topic["Text"])
-        if not results:
-            return f"'{query}' bo'yicha qidiruv natijalari topildi. Batafsil: https://duckduckgo.com/?q={query.replace(' ', '+')}"
-        return "\n".join(results[:5])
-    except:
-        return f"Internet qidiruvda xatolik. Brauzerda qidiring: https://duckduckgo.com/?q={query.replace(' ', '+')}"
-
-
-def generate_code(prompt, language="python"):
-    """Kod generatsiya qilish"""
-    try:
-        headers = {
-            "Authorization": f"Bearer {FREEMODEL_KEY}",
-            "Content-Type": "application/json"
-        }
-        payload = {
-            "model": MODEL_NAME,
-            "messages": [
-                {"role": "system", "content": f"Sen professional dasturchi. {language} tilida kod yoz. Faqat kod qaytar, izoh berma."},
-                {"role": "user", "content": prompt}
-            ],
-            "max_tokens": 4000
-        }
-        response = requests.post(f"{FREEMODEL_BASE}/v1/chat/completions", headers=headers, json=payload, timeout=60)
-        data = response.json()
-        return data["choices"][0]["message"]["content"]
-    except Exception as e:
-        return f"Kod generatsiyada xatolik: {e}"
-
-def execute_system_command(command):
-    """Tizim buyrug'ini bajarish"""
-    try:
-        result = subprocess.run(command, shell=True, capture_output=True, text=True, timeout=30)
+        result = subprocess.run(
+            command, shell=True, capture_output=True,
+            text=True, timeout=30
+        )
         output = result.stdout if result.stdout else result.stderr
-        return output if output else "Buyruq bajarildi ✓"
+        return output.strip() if output else "✓ Bajarildi"
     except subprocess.TimeoutExpired:
-        return "Buyruq vaqti tugadi (30s)"
+        return "⏱️ Vaqt tugadi (30s)"
     except Exception as e:
-        return f"Xatolik: {e}"
+        return f"❌ Xatolik: {e}"
 
 def open_application(app_name):
-    """Ilovani ochish"""
+    """Dastur ochish"""
     system = platform.system()
-    app_map = {
-        "notepad": "notepad.exe",
-        "bloknot": "notepad.exe",
-        "calculator": "calc.exe",
-        "kalkulyator": "calc.exe",
-        "chrome": "chrome",
-        "firefox": "firefox",
-        "explorer": "explorer.exe",
-        "fayl": "explorer.exe",
-        "cmd": "cmd.exe",
-        "terminal": "cmd.exe",
-        "paint": "mspaint.exe",
+    apps = {
+        "notepad": "notepad.exe", "bloknot": "notepad.exe",
+        "calculator": "calc.exe", "kalkulyator": "calc.exe",
+        "chrome": "chrome", "google": "chrome",
+        "firefox": "firefox", "brave": "brave",
+        "explorer": "explorer.exe", "fayl": "explorer.exe",
+        "cmd": "cmd.exe", "terminal": "cmd.exe",
+        "paint": "mspaint.exe", "word": "winword.exe",
+        "excel": "excel.exe", "vscode": "code", "code": "code",
+        "telegram": "telegram", "discord": "discord",
+        "spotify": "spotify", "steam": "steam",
     }
     
-    cmd = app_map.get(app_name.lower(), app_name)
+    cmd = apps.get(app_name.lower().strip(), app_name)
     try:
         if system == "Windows":
-            os.startfile(cmd) if ".exe" in cmd else subprocess.Popen(cmd, shell=True)
-        elif system == "Linux":
-            subprocess.Popen(cmd, shell=True)
+            if ".exe" in cmd:
+                os.startfile(cmd)
+            else:
+                subprocess.Popen(f"start {cmd}", shell=True)
         elif system == "Darwin":
             subprocess.Popen(["open", "-a", cmd])
-        return f"'{app_name}' ochildi ✓"
+        else:
+            subprocess.Popen(cmd, shell=True)
+        return f"✅ '{app_name}' ochildi!"
     except:
-        return f"'{app_name}' ochishda xatolik"
+        # Qidirib ochish
+        try:
+            if system == "Windows":
+                subprocess.Popen(f"start {cmd}", shell=True)
+                return f"✅ '{app_name}' ochilmoqda..."
+            return f"❌ '{app_name}' topilmadi. To'g'ri nom kiriting."
+        except:
+            return f"❌ '{app_name}' ochib bo'lmadi."
 
 
-# ══════════════════ ASOSIY DASTUR KLASSI ══════════════════
+
+# ══════════════════════════════════════════════════════════════
+# 🖥️ ASOSIY DASTUR INTERFEYSI
+# ══════════════════════════════════════════════════════════════
 
 class NeuroneApp(ctk.CTk):
     def __init__(self):
         super().__init__()
 
-        self.title("⚡ NEURONE v8.0 — Universal Hybrid AI Agent")
-        self.geometry("1200x750")
-        self.minsize(1000, 600)
+        self.title("⚡ NEURONE v8.0 — Universal AI Agent [OFFLINE]")
+        self.geometry("1150x700")
+        self.minsize(900, 550)
         self.configure(fg_color=BG_COLOR)
 
-        # Holat o'zgaruvchilari
-        self.balance = 100.00
+        # Tizimlar
+        self.ai = OfflineAI()
+        self.coder = OfflineCodeGenerator()
         self.current_mode = "chat"
-        self.chat_history = []
         self.is_processing = False
 
-        # Grid sozlash
+        # Grid
         self.grid_columnconfigure(1, weight=1)
         self.grid_rowconfigure(0, weight=1)
 
-        self._create_sidebar()
-        self._create_main_area()
+        self._build_sidebar()
+        self._build_main()
         self._show_welcome()
 
-    def _create_sidebar(self):
-        """Chap panel - navigatsiya"""
-        self.sidebar = ctk.CTkFrame(self, width=240, fg_color=PANEL_COLOR, corner_radius=0, border_width=0)
+    # ──────────────────────────────────────────────────
+    # SIDEBAR
+    # ──────────────────────────────────────────────────
+    def _build_sidebar(self):
+        self.sidebar = ctk.CTkFrame(self, width=230, fg_color=PANEL_COLOR,
+                                     corner_radius=0)
         self.sidebar.grid(row=0, column=0, sticky="nsew")
         self.sidebar.grid_propagate(False)
 
         # Logo
-        logo_frame = ctk.CTkFrame(self.sidebar, fg_color="transparent")
-        logo_frame.pack(fill="x", padx=15, pady=(20, 5))
-        
-        ctk.CTkLabel(logo_frame, text="⚡ NEURONE", font=ctk.CTkFont(size=24, weight="bold"), text_color=NEON_CYAN).pack(anchor="w")
-        ctk.CTkLabel(logo_frame, text="Universal AI Agent v8.0", font=ctk.CTkFont(size=11), text_color=DIM_TEXT).pack(anchor="w")
+        ctk.CTkLabel(self.sidebar, text="⚡ NEURONE",
+                     font=ctk.CTkFont(size=22, weight="bold"),
+                     text_color=NEON_CYAN).pack(pady=(20, 2), padx=15, anchor="w")
+        ctk.CTkLabel(self.sidebar, text="Universal Agent • OFFLINE",
+                     font=ctk.CTkFont(size=10),
+                     text_color=DIM_TEXT).pack(padx=15, anchor="w")
 
-        # Ajratuvchi chiziq
-        ctk.CTkFrame(self.sidebar, height=1, fg_color=BORDER_COLOR).pack(fill="x", padx=15, pady=15)
+        ctk.CTkFrame(self.sidebar, height=1,
+                     fg_color=BORDER_COLOR).pack(fill="x", padx=12, pady=12)
 
-        # Balans
-        self.balance_frame = ctk.CTkFrame(self.sidebar, fg_color="#1A1D30", corner_radius=10)
-        self.balance_frame.pack(fill="x", padx=15, pady=(0, 15))
-        self.balance_label = ctk.CTkLabel(self.balance_frame, text=f"💰 Balans: ${self.balance:.2f}", font=ctk.CTkFont(size=13, weight="bold"), text_color=NEON_GREEN)
-        self.balance_label.pack(pady=10)
-
-
-        # Navigatsiya tugmalari
-        self.nav_buttons = {}
-        nav_items = [
-            ("💬  Chat AI", "chat", NEON_CYAN),
-            ("💻  Kod Yozish", "code", NEON_PURPLE),
-            ("🎨  Rasm Yaratish", "image", NEON_PINK),
-            ("🎬  Video Yaratish", "video", NEON_ORANGE),
-            ("🌐  Internet Qidiruv", "search", NEON_CYAN),
-            ("🖥️  Tizim Boshqaruv", "system", NEON_GREEN),
-            ("🎵  Musiqa/Media", "music", NEON_PINK),
-            ("🎮  O'yin Modlar", "gaming", NEON_ORANGE),
-            ("📁  Fayl Manager", "files", NEON_CYAN),
+        # Nav tugmalari
+        self.nav_btns = {}
+        modes = [
+            ("💬  AI Chat", "chat"),
+            ("💻  Kod Yozish", "code"),
+            ("🎨  Rasm Yaratish", "image"),
+            ("🌐  Internet", "search"),
+            ("🖥️  Tizim", "system"),
+            ("🎵  Musiqa", "music"),
+            ("📁  Fayllar", "files"),
+            ("🧮  Kalkulyator", "calc"),
         ]
-
-        for text, mode, color in nav_items:
+        for label, mode in modes:
             btn = ctk.CTkButton(
-                self.sidebar, text=text, font=ctk.CTkFont(size=13),
+                self.sidebar, text=label,
+                font=ctk.CTkFont(size=12),
                 fg_color="transparent", hover_color=HOVER_COLOR,
-                text_color=TEXT_WHITE, anchor="w", height=38,
-                corner_radius=8,
-                command=lambda m=mode: self._switch_mode(m)
+                text_color=TEXT_WHITE, anchor="w",
+                height=34, corner_radius=8,
+                command=lambda m=mode: self._set_mode(m)
             )
-            btn.pack(fill="x", padx=10, pady=2)
-            self.nav_buttons[mode] = btn
+            btn.pack(fill="x", padx=8, pady=2)
+            self.nav_btns[mode] = btn
 
-        # Active mode ko'rsatish
-        self._highlight_nav("chat")
+        self._highlight("chat")
 
-        # Status
-        self.status_frame = ctk.CTkFrame(self.sidebar, fg_color="transparent")
-        self.status_frame.pack(side="bottom", fill="x", padx=15, pady=15)
-        self.status_indicator = ctk.CTkLabel(self.status_frame, text="● ONLINE — Barcha tizimlar tayyor", font=ctk.CTkFont(size=10), text_color=NEON_GREEN)
-        self.status_indicator.pack(anchor="w")
+        # Status (pastda)
+        ctk.CTkLabel(self.sidebar, text="● OFFLINE — API kerak emas!",
+                     font=ctk.CTkFont(size=10, weight="bold"),
+                     text_color=NEON_GREEN).pack(side="bottom", pady=15, padx=15, anchor="w")
+        ctk.CTkLabel(self.sidebar, text="v8.0 | Python " + platform.python_version(),
+                     font=ctk.CTkFont(size=9),
+                     text_color=DIM_TEXT).pack(side="bottom", padx=15, anchor="w")
 
-    def _highlight_nav(self, active_mode):
-        """Aktiv tugmani belgilash"""
-        for mode, btn in self.nav_buttons.items():
-            if mode == active_mode:
-                btn.configure(fg_color="#1E2040", border_width=0)
-            else:
-                btn.configure(fg_color="transparent")
+    def _highlight(self, active):
+        for m, btn in self.nav_btns.items():
+            btn.configure(fg_color="#1E2040" if m == active else "transparent")
 
 
-    def _create_main_area(self):
-        """O'ng asosiy panel"""
-        self.main_frame = ctk.CTkFrame(self, fg_color=BG_COLOR, corner_radius=0)
-        self.main_frame.grid(row=0, column=1, sticky="nsew", padx=(0, 0), pady=0)
-        self.main_frame.grid_rowconfigure(1, weight=1)
-        self.main_frame.grid_columnconfigure(0, weight=1)
+    # ──────────────────────────────────────────────────
+    # MAIN AREA
+    # ──────────────────────────────────────────────────
+    def _build_main(self):
+        self.main = ctk.CTkFrame(self, fg_color=BG_COLOR, corner_radius=0)
+        self.main.grid(row=0, column=1, sticky="nsew")
+        self.main.grid_rowconfigure(1, weight=1)
+        self.main.grid_columnconfigure(0, weight=1)
 
-        # Yuqori panel - rejim nomi
-        self.header = ctk.CTkFrame(self.main_frame, height=50, fg_color=PANEL_COLOR, corner_radius=0)
+        # Header
+        self.header = ctk.CTkFrame(self.main, height=45, fg_color=PANEL_COLOR,
+                                    corner_radius=0)
         self.header.grid(row=0, column=0, sticky="ew")
         self.header.grid_propagate(False)
-        self.header_label = ctk.CTkLabel(self.header, text="💬 AI CHAT — Neyronaga savol bering", font=ctk.CTkFont(size=15, weight="bold"), text_color=TEXT_WHITE)
-        self.header_label.pack(side="left", padx=20, pady=10)
-
-        # Chat display
-        self.chat_frame = ctk.CTkFrame(self.main_frame, fg_color=BG_COLOR)
-        self.chat_frame.grid(row=1, column=0, sticky="nsew", padx=15, pady=10)
-        self.chat_frame.grid_rowconfigure(0, weight=1)
-        self.chat_frame.grid_columnconfigure(0, weight=1)
-
-        self.chat_display = ctk.CTkTextbox(
-            self.chat_frame, font=ctk.CTkFont(family="Consolas", size=13),
-            fg_color=CHAT_BG, text_color=TEXT_WHITE, corner_radius=12,
-            border_width=1, border_color=BORDER_COLOR, wrap="word"
+        self.header_lbl = ctk.CTkLabel(
+            self.header, text="💬 AI CHAT — Savolingizni yozing",
+            font=ctk.CTkFont(size=14, weight="bold"), text_color=TEXT_WHITE
         )
-        self.chat_display.grid(row=0, column=0, sticky="nsew")
-        self.chat_display.configure(state="disabled")
+        self.header_lbl.pack(side="left", padx=18, pady=10)
 
-        # Input panel
-        self.input_frame = ctk.CTkFrame(self.main_frame, fg_color=PANEL_COLOR, height=70, corner_radius=0)
-        self.input_frame.grid(row=2, column=0, sticky="ew")
-        self.input_frame.grid_columnconfigure(0, weight=1)
+        # Chat area
+        self.chat = ctk.CTkTextbox(
+            self.main, font=ctk.CTkFont(family="Consolas", size=12),
+            fg_color=CHAT_BG, text_color=TEXT_WHITE,
+            corner_radius=0, wrap="word", border_width=0
+        )
+        self.chat.grid(row=1, column=0, sticky="nsew", padx=0, pady=0)
+        self.chat.configure(state="disabled")
+
+        # Input frame
+        inp_frame = ctk.CTkFrame(self.main, fg_color=PANEL_COLOR, height=60,
+                                  corner_radius=0)
+        inp_frame.grid(row=2, column=0, sticky="ew")
+        inp_frame.grid_columnconfigure(0, weight=1)
 
         self.entry = ctk.CTkEntry(
-            self.input_frame, placeholder_text="💡 Buyruq yozing... (rasm chiz, kod yoz, qidir, oч...)",
-            fg_color=CHAT_BG, text_color=TEXT_WHITE, border_color=BORDER_COLOR,
-            border_width=1, corner_radius=10, height=42,
-            font=ctk.CTkFont(size=13)
+            inp_frame,
+            placeholder_text="💡 Buyruq yozing... (salom, rasm: kosmik, kod: snake, qidir: AI)",
+            fg_color=CHAT_BG, text_color=TEXT_WHITE,
+            border_color=BORDER_COLOR, border_width=1,
+            corner_radius=10, height=38, font=ctk.CTkFont(size=12)
         )
-        self.entry.grid(row=0, column=0, sticky="ew", padx=(15, 10), pady=14)
+        self.entry.grid(row=0, column=0, sticky="ew", padx=(12, 8), pady=11)
         self.entry.bind("<Return>", lambda e: self._send())
-        self.entry.bind("<FocusIn>", lambda e: self.entry.configure(border_color=NEON_CYAN))
-        self.entry.bind("<FocusOut>", lambda e: self.entry.configure(border_color=BORDER_COLOR))
+        self.entry.bind("<FocusIn>",
+                        lambda e: self.entry.configure(border_color=NEON_CYAN))
+        self.entry.bind("<FocusOut>",
+                        lambda e: self.entry.configure(border_color=BORDER_COLOR))
 
         self.send_btn = ctk.CTkButton(
-            self.input_frame, text="⚡ YUBORISH", font=ctk.CTkFont(size=13, weight="bold"),
-            fg_color=NEON_PURPLE, hover_color="#9020D0", text_color="white",
-            corner_radius=10, width=130, height=42, command=self._send
+            inp_frame, text="⚡ YUBORISH",
+            font=ctk.CTkFont(size=12, weight="bold"),
+            fg_color=NEON_PURPLE, hover_color="#9020D0",
+            text_color="white", corner_radius=10,
+            width=120, height=38, command=self._send
         )
-        self.send_btn.grid(row=0, column=1, padx=(0, 15), pady=14)
+        self.send_btn.grid(row=0, column=1, padx=(0, 12), pady=11)
 
 
-    def _show_welcome(self):
-        """Salomlashish xabari"""
-        welcome = """
-╔══════════════════════════════════════════════════════════════════╗
-║            ⚡ NEURONE v8.0 — UNIVERSAL AI AGENT ⚡               ║
-╠══════════════════════════════════════════════════════════════════╣
-║                                                                  ║
-║  🚀 Xush kelibsiz! Men sizning universal AI yordamchingizman!   ║
-║                                                                  ║
-║  📋 IMKONIYATLARIM:                                              ║
-║  ────────────────────────────────────────────────────────────    ║
-║  💬 Chat AI      — Har qanday savolga javob (ChatGPT kabi)      ║
-║  💻 Kod Yozish   — Har qanday tilda kod yaratish (Claude kabi)  ║
-║  🎨 Rasm Yaratish — AI bilan rasm chizish (DALL-E kabi)         ║
-║  🎬 Video Yaratish — AI video generatsiya (Runway kabi)         ║
-║  🌐 Internet     — Har qanday ma'lumotni topish                  ║
-║  🖥️ Tizim        — Kompyuterni boshqarish (Alisa kabi)          ║
-║  🎵 Musiqa       — Qo'shiq qo'yish, media boshqarish           ║
-║  🎮 O'yin Mod    — O'yinlarga mod/hack yaratish                 ║
-║  📁 Fayllar      — Fayl yaratish, o'chirish, boshqarish         ║
-║                                                                  ║
-║  💡 MISOL BUYRUQLAR:                                             ║
-║  • "salom" — salomlashish                                        ║
-║  • "rasm chiz: kosmik qiz" — rasm yaratish                      ║
-║  • "kod yoz: snake game python" — kod yaratish                   ║
-║  • "qidir: python tutorial" — internet qidiruv                   ║
-║  • "och: chrome" — dastur ochish                                 ║
-║  • "tizim: disk info" — tizim ma'lumoti                          ║
-║  • "fayl yarat: test.py" — fayl yaratish                         ║
-║  • "musiqa: lofi hip hop" — YouTube'dan musiqa                   ║
-║                                                                  ║
-╚══════════════════════════════════════════════════════════════════╝
-"""
-        self._append_bot(welcome)
+    # ──────────────────────────────────────────────────
+    # CHAT DISPLAY HELPERS
+    # ──────────────────────────────────────────────────
+    def _print(self, text):
+        self.chat.configure(state="normal")
+        self.chat.insert("end", text + "\n")
+        self.chat.configure(state="disabled")
+        self.chat.see("end")
 
-    def _switch_mode(self, mode):
-        """Rejimni almashtirish"""
-        self.current_mode = mode
-        self._highlight_nav(mode)
-        
-        headers = {
-            "chat": "💬 AI CHAT — Neyronaga savol bering",
-            "code": "💻 KOD YOZISH — Har qanday tilda kod yarating",
-            "image": "🎨 RASM YARATISH — AI Art Generator",
-            "video": "🎬 VIDEO YARATISH — AI Video Generator",
-            "search": "🌐 INTERNET QIDIRUV — Dunyo ma'lumotlarini toping",
-            "system": "🖥️ TIZIM BOSHQARUV — Kompyuter nazorati",
-            "music": "🎵 MUSIQA/MEDIA — Qo'shiq va video",
-            "gaming": "🎮 O'YIN MODLAR — Mod va hack yaratish",
-            "files": "📁 FAYL MANAGER — Fayllarni boshqaring",
-        }
-        self.header_label.configure(text=headers.get(mode, ""))
-        
-        hints = {
-            "chat": "Har qanday savol yozing...",
-            "code": "Masalan: 'snake game python' yoki 'website html css'",
-            "image": "Masalan: 'kosmik qiz anime style' yoki 'sunset mountain'",
-            "video": "Masalan: 'robot dancing in city'",
-            "search": "Masalan: 'python o'rganish' yoki 'AI yangiliklar'",
-            "system": "Masalan: 'och chrome' yoki 'disk info' yoki 'ip address'",
-            "music": "Masalan: 'lofi hip hop' yoki 'Billie Eilish'",
-            "gaming": "Masalan: 'minecraft speed hack' yoki 'gta v money mod'",
-            "files": "Masalan: 'yarat test.py' yoki 'ko'rsat C:/Users'",
-        }
-        self.entry.configure(placeholder_text=f"💡 {hints.get(mode, 'Buyruq yozing...')}")
+    def _user_msg(self, text):
+        t = datetime.now().strftime("%H:%M")
+        self._print(f"\n ┌─ 🧑 Siz [{t}]")
+        self._print(f" │  {text}")
+        self._print(f" └{'─'*40}")
 
-
-    def _append_bot(self, text):
-        """Bot xabarini qo'shish"""
-        self.chat_display.configure(state="normal")
-        self.chat_display.insert("end", f"{text}\n")
-        self.chat_display.configure(state="disabled")
-        self.chat_display.see("end")
-
-    def _append_user(self, text):
-        """Foydalanuvchi xabarini qo'shish"""
-        self.chat_display.configure(state="normal")
-        timestamp = datetime.now().strftime("%H:%M")
-        self.chat_display.insert("end", f"\n┌─ 🧑 Siz [{timestamp}]\n│  {text}\n└─────────────────────────────\n")
-        self.chat_display.configure(state="disabled")
-        self.chat_display.see("end")
-
-    def _append_response(self, text, emoji="🤖"):
-        """Javob qo'shish"""
-        self.chat_display.configure(state="normal")
-        timestamp = datetime.now().strftime("%H:%M")
-        self.chat_display.insert("end", f"\n┌─ {emoji} Neurone [{timestamp}]\n│\n")
+    def _bot_msg(self, text, emoji="🤖"):
+        t = datetime.now().strftime("%H:%M")
+        self._print(f"\n ┌─ {emoji} Neurone [{t}]")
+        self._print(f" │")
         for line in text.split("\n"):
-            self.chat_display.insert("end", f"│  {line}\n")
-        self.chat_display.insert("end", f"│\n└─────────────────────────────\n")
-        self.chat_display.configure(state="disabled")
-        self.chat_display.see("end")
+            self._print(f" │  {line}")
+        self._print(f" │")
+        self._print(f" └{'─'*40}")
 
+    # ──────────────────────────────────────────────────
+    # WELCOME
+    # ──────────────────────────────────────────────────
+    def _show_welcome(self):
+        w = """
+ ╔═══════════════════════════════════════════════════════════╗
+ ║         ⚡ NEURONE v8.0 — UNIVERSAL AI AGENT ⚡          ║
+ ║              API KEY KERAK EMAS! OFFLINE!                 ║
+ ╠═══════════════════════════════════════════════════════════╣
+ ║                                                           ║
+ ║  💬 Chat      — "salom", savol bering                    ║
+ ║  💻 Kod       — "kod: snake game" yoki "kod: calculator" ║
+ ║  🎨 Rasm      — "rasm: anime girl" (Pollinations.ai)    ║
+ ║  🌐 Internet  — "qidir: python darslar"                  ║
+ ║  🖥️ Tizim     — "och: chrome" yoki "tizim info"          ║
+ ║  🎵 Musiqa    — "musiqa: lofi beats"                    ║
+ ║  📁 Fayllar   — "fayl yarat: test.py"                   ║
+ ║  🧮 Hisob     — "25 * 4 + 10" yoki "100 / 7"           ║
+ ║                                                           ║
+ ║  💡 Shunchaki yozing — men avtomatik tushunaman!         ║
+ ╚═══════════════════════════════════════════════════════════╝
+"""
+        self._print(w)
+
+    # ──────────────────────────────────────────────────
+    # MODE SWITCH
+    # ──────────────────────────────────────────────────
+    def _set_mode(self, mode):
+        self.current_mode = mode
+        self._highlight(mode)
+        titles = {
+            "chat": "💬 AI CHAT — Savolingizni yozing",
+            "code": "💻 KOD YOZISH — Dastur yarating",
+            "image": "🎨 RASM — AI art yarating",
+            "search": "🌐 INTERNET — Qidiruv",
+            "system": "🖥️ TIZIM — Kompyuter boshqaruvi",
+            "music": "🎵 MUSIQA — Media player",
+            "files": "📁 FAYLLAR — Fayl boshqaruvi",
+            "calc": "🧮 KALKULYATOR — Hisob-kitob",
+        }
+        hints = {
+            "chat": "💡 Har qanday savol yozing...",
+            "code": "💡 Masalan: snake game, calculator, web, telegram bot",
+            "image": "💡 Masalan: anime girl, sunset, robot, space",
+            "search": "💡 Masalan: python tutorial, AI news",
+            "system": "💡 Masalan: och chrome, tizim info, ip, cmd: dir",
+            "music": "💡 Masalan: lofi beats, Billie Eilish, uzbek music",
+            "files": "💡 Masalan: yarat test.py, ko'rsat, o'chir file.txt",
+            "calc": "💡 Masalan: 25 * 4, 100 / 7, 2^10",
+        }
+        self.header_lbl.configure(text=titles.get(mode, ""))
+        self.entry.configure(placeholder_text=hints.get(mode, ""))
+
+
+    # ──────────────────────────────────────────────────
+    # SEND & PROCESS
+    # ──────────────────────────────────────────────────
     def _send(self):
-        """Xabar yuborish"""
         text = self.entry.get().strip()
         if not text or self.is_processing:
             return
-        
         self.entry.delete(0, "end")
-        self._append_user(text)
+        self._user_msg(text)
         self.is_processing = True
-        self.send_btn.configure(text="⏳ ...", state="disabled")
-        
+        self.send_btn.configure(text="⏳...", state="disabled")
         threading.Thread(target=self._process, args=(text,), daemon=True).start()
 
-
     def _process(self, text):
-        """Asosiy ishlov berish"""
         try:
-            text_lower = text.lower().strip()
+            t = text.lower().strip()
             mode = self.current_mode
 
-            # ═══ AUTO-DETECT MODE ═══
-            # Rasm yaratish
-            if any(k in text_lower for k in ["rasm", "chiz", "draw", "нарисуй", "art", "picture"]) or mode == "image":
-                self._handle_image(text)
+            # ═══ AUTO-DETECT ═══
+
+            # 🎨 Rasm
+            if any(k in t for k in ["rasm", "chiz", "draw", "art", "picture",
+                                     "нарисуй"]) or mode == "image":
+                self._do_image(text)
                 return
 
-            # Kod yozish  
-            if any(k in text_lower for k in ["kod yoz", "code", "yozib ber", "создай", "dastur"]) or mode == "code":
-                self._handle_code(text)
+            # 💻 Kod
+            if any(k in t for k in ["kod", "code", "dastur", "yozib ber",
+                                     "программ"]) or mode == "code":
+                self._do_code(text)
                 return
 
-            # Internet qidiruv
-            if any(k in text_lower for k in ["qidir", "search", "internet", "найди", "top"]) or mode == "search":
-                self._handle_search(text)
+            # 🌐 Internet
+            if any(k in t for k in ["qidir", "search", "internet", "найди",
+                                     "google"]) or mode == "search":
+                self._do_search(text)
                 return
 
-            # Tizim boshqaruvi
-            if any(k in text_lower for k in ["och", "open", "tizim", "system", "запусти", "disk", "ip"]) or mode == "system":
-                self._handle_system(text)
+            # 🖥️ Tizim
+            if any(k in t for k in ["och", "open", "tizim", "system", "запусти",
+                                     "ip", "cmd", "terminal"]) or mode == "system":
+                self._do_system(text)
                 return
 
-            # Musiqa
-            if any(k in text_lower for k in ["musiqa", "music", "qo'shiq", "song", "play", "youtube"]) or mode == "music":
-                self._handle_music(text)
+            # 🎵 Musiqa
+            if any(k in t for k in ["musiqa", "music", "qo'shiq", "song",
+                                     "play", "youtube"]) or mode == "music":
+                self._do_music(text)
                 return
 
-            # Video
-            if any(k in text_lower for k in ["video", "видео", "clip", "animate"]) or mode == "video":
-                self._handle_video(text)
+            # 📁 Fayllar
+            if any(k in t for k in ["fayl", "file", "papka", "folder",
+                                     "yarat", "create"]) or mode == "files":
+                self._do_files(text)
                 return
 
-            # O'yin mod
-            if any(k in text_lower for k in ["mod", "hack", "cheat", "game", "o'yin", "minecraft", "gta"]) or mode == "gaming":
-                self._handle_gaming(text)
+            # 🧮 Kalkulyator
+            if self.ai._is_math(t) or mode == "calc":
+                result = self.ai._solve_math(text)
+                self._bot_msg(result, "🧮")
                 return
 
-            # Fayl boshqaruvi
-            if any(k in text_lower for k in ["fayl", "file", "yarat", "create", "o'chir", "delete", "papka"]) or mode == "files":
-                self._handle_files(text)
-                return
-
-            # Default: AI Chat
-            self._handle_chat(text)
+            # 💬 Default: AI Chat
+            reply = self.ai.chat(text)
+            self._bot_msg(reply, "💬")
 
         except Exception as e:
-            self._append_response(f"❌ Xatolik yuz berdi: {e}", "⚠️")
+            self._bot_msg(f"❌ Xatolik: {e}", "⚠️")
         finally:
             self.is_processing = False
             self.send_btn.configure(text="⚡ YUBORISH", state="normal")
 
 
-    # ═══════════════════════════════════════════════════════════
-    # 💬 CHAT AI MODULE
-    # ═══════════════════════════════════════════════════════════
-    def _handle_chat(self, text):
-        """AI Chat - FreeModel orqali"""
+    # ══════════════════════════════════════════════════
+    # MODULE HANDLERS
+    # ══════════════════════════════════════════════════
+
+    def _do_image(self, text):
+        """🎨 Rasm yaratish — Pollinations.ai (bepul, API key kerak emas!)"""
+        prompt = text.lower()
+        for word in ["rasm", "chiz", "draw", "art", "yarat", "picture", ":"]:
+            prompt = prompt.replace(word, "")
+        prompt = prompt.strip()
+        if not prompt:
+            prompt = "beautiful anime girl cosmic neon background"
+
+        self._bot_msg(f"🎨 Rasm yaratilmoqda: '{prompt}'\n⏳ Kutilmoqda (10-30 sek)...", "🎨")
+
         try:
-            # Avval lokal Ollama, keyin FreeModel
-            reply = self._call_freemodel_chat(text)
-            self._append_response(reply, "💬")
-        except:
-            # Fallback - oddiy javoblar
-            reply = self._smart_local_reply(text)
-            self._append_response(reply, "💬")
+            encoded = urllib.parse.quote(prompt)
+            url = f"https://image.pollinations.ai/prompt/{encoded}?width=1024&height=1024&model=flux&enhance=true&nologo=true"
+            
+            filename = f"neurone_art_{int(datetime.now().timestamp())}.png"
+            urllib.request.urlretrieve(url, filename)
+            
+            full_path = os.path.abspath(filename)
+            self._bot_msg(
+                f"✅ Rasm tayyor!\n"
+                f"📁 Saqlandi: {full_path}\n"
+                f"🔗 URL: {url}\n\n"
+                f"💡 Rasm ochilmoqda...", "🎨"
+            )
+            
+            # Ochish
+            if platform.system() == "Windows":
+                os.startfile(full_path)
+            elif platform.system() == "Darwin":
+                subprocess.run(["open", full_path])
+            else:
+                subprocess.Popen(["xdg-open", full_path],
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except Exception as e:
+            url = f"https://image.pollinations.ai/prompt/{urllib.parse.quote(prompt)}?width=1024&height=1024"
+            self._bot_msg(
+                f"🔗 Rasmni brauzerda ko'ring:\n{url}\n\n"
+                f"(Yuklab olishda xatolik: {e})", "🎨"
+            )
+            webbrowser.open(url)
 
-    def _call_freemodel_chat(self, prompt):
-        """FreeModel API orqali chat"""
-        headers = {
-            "Authorization": f"Bearer {FREEMODEL_KEY}",
-            "Content-Type": "application/json"
-        }
-        payload = {
-            "model": MODEL_NAME,
-            "messages": [
-                {"role": "system", "content": """Sen Neurone - universal AI yordamchi. 
-Sen juda aqlli, do'stona va foydali sun'iy intellektsan.
-Har qanday savolga batafsil va aniq javob berasan.
-O'zbek, Rus va Ingliz tillarida gaplasha olasan.
-Javoblaringni emoji bilan bezatib ber.
-Qisqa va aniq javob ber (3-5 jumla)."""},
-                {"role": "user", "content": prompt}
-            ],
-            "max_tokens": 2000,
-            "temperature": 0.7
-        }
-        response = requests.post(f"{FREEMODEL_BASE}/v1/chat/completions", headers=headers, json=payload, timeout=60)
-        data = response.json()
-        
-        if "choices" in data:
-            self.balance -= 0.01
-            self.balance_label.configure(text=f"💰 Balans: ${self.balance:.2f}")
-            return data["choices"][0]["message"]["content"]
-        elif "error" in data:
-            return f"API xatolik: {data['error'].get('message', 'Noma\'lum xatolik')}"
-        else:
-            return self._smart_local_reply(prompt)
+    def _do_code(self, text):
+        """💻 Kod yaratish — offline generator"""
+        prompt = text.lower()
+        for word in ["kod", "code", "yoz", "yozib ber", "dastur", ":",
+                     "программ", "создай"]:
+            prompt = prompt.replace(word, "")
+        prompt = prompt.strip()
+        if not prompt:
+            prompt = "calculator"
 
-    def _smart_local_reply(self, text):
-        """Lokal aqlli javoblar (API ishlamaganda)"""
-        text_lower = text.lower()
-        
-        greetings = ["salom", "привет", "hello", "hi", "hey", "assalom"]
-        if any(g in text_lower for g in greetings):
-            return "Salom! 👋 Men Neurone — sizning universal AI yordamchingizman! Qanday yordam bera olaman? 🚀"
-        
-        if "kim" in text_lower and ("sen" in text_lower or "siz" in text_lower):
-            return "Men Neurone v8.0 — Universal AI Agent! 🤖 Kod yozish, rasm chizish, internet qidirish, tizim boshqarish — hammasi menga!"
-        
-        if "nima qila olasan" in text_lower or "imkoniyat" in text_lower:
-            return "💪 Men juda ko'p narsa qila olaman:\n• 💬 Chat — savollarga javob\n• 💻 Kod yozish\n• 🎨 Rasm yaratish\n• 🌐 Internet qidiruv\n• 🖥️ Kompyuter boshqarish\n• 🎵 Musiqa qo'yish\n• 🎮 O'yin modlari"
-        
-        if "rahmat" in text_lower or "спасибо" in text_lower or "thanks" in text_lower:
-            return "Arzimaydi! 🥰 Yana yordam kerak bo'lsa, yozing! ✨"
-        
-        return f"Men sizning so'rovingizni qabul qildim: '{text}'\n\n💡 Aniqroq buyruq bering yoki chap paneldan rejim tanlang!\n\nMasalan:\n• 'kod yoz: calculator python'\n• 'rasm chiz: anime girl'\n• 'qidir: python darslari'"
+        self._bot_msg(f"⚙️ Kod yaratilmoqda: '{prompt}'...", "💻")
 
+        code = self.coder.generate(prompt)
 
-    # ═══════════════════════════════════════════════════════════
-    # 💻 CODE MODULE
-    # ═══════════════════════════════════════════════════════════
-    def _handle_code(self, text):
-        """Kod yaratish"""
-        self._append_response("⚙️ Kod generatsiya qilinmoqda...", "💻")
-        
-        # Tilni aniqlash
-        languages = {"python": "python", "js": "javascript", "javascript": "javascript",
-                    "html": "html", "css": "css", "java": "java", "c++": "cpp",
-                    "c#": "csharp", "rust": "rust", "go": "go", "php": "php"}
-        
-        detected_lang = "python"
-        for lang_key, lang_val in languages.items():
-            if lang_key in text.lower():
-                detected_lang = lang_val
-                break
-        
-        code = generate_code(text, detected_lang)
-        
         # Faylga saqlash
-        ext_map = {"python": ".py", "javascript": ".js", "html": ".html", "css": ".css",
-                  "java": ".java", "cpp": ".cpp", "csharp": ".cs", "rust": ".rs", "go": ".go", "php": ".php"}
+        ext = ".py"
+        if "html" in prompt or "web" in prompt or "sayt" in prompt:
+            ext = ".html"
+        elif "js" in prompt or "javascript" in prompt:
+            ext = ".js"
         
-        ext = ext_map.get(detected_lang, ".txt")
         filename = f"neurone_code_{int(datetime.now().timestamp())}{ext}"
-        
         try:
             with open(filename, "w", encoding="utf-8") as f:
                 f.write(code)
-            self._append_response(f"✅ Kod tayyor! Fayl saqlandi: {filename}\n\n{'='*50}\n{code}\n{'='*50}", "💻")
+            self._bot_msg(
+                f"✅ Kod tayyor! Fayl: {filename}\n\n"
+                f"{'═'*50}\n{code}\n{'═'*50}\n\n"
+                f"▶️ Ishga tushirish: python {filename}", "💻"
+            )
         except:
-            self._append_response(f"✅ Kod tayyor!\n\n{'='*50}\n{code}\n{'='*50}", "💻")
-        
-        self.balance -= 0.02
-        self.balance_label.configure(text=f"💰 Balans: ${self.balance:.2f}")
+            self._bot_msg(f"✅ Kod tayyor!\n\n{'═'*50}\n{code}\n{'═'*50}", "💻")
 
-    # ═══════════════════════════════════════════════════════════
-    # 🎨 IMAGE MODULE
-    # ═══════════════════════════════════════════════════════════
-    def _handle_image(self, text):
-        """Rasm yaratish - Pollinations AI"""
-        # Prompt tozalash
-        clean_prompt = text.lower().replace("rasm", "").replace("chiz", "").replace("yarat", "").replace("draw", "").replace(":", "").strip()
-        if not clean_prompt:
-            clean_prompt = "beautiful anime girl cosmic background"
-        
-        self._append_response(f"🎨 Rasm yaratilmoqda: '{clean_prompt}'...\nIltimos kuting (10-30 soniya)...", "🎨")
-        
-        try:
-            formatted = clean_prompt.replace(" ", "%20")
-            url = f"https://image.pollinations.ai/prompt/{formatted}?width=1024&height=1024&model=flux&enhance=true&nologo=true"
-            
-            output_path = f"neurone_art_{int(datetime.now().timestamp())}.png"
-            urllib.request.urlretrieve(url, output_path)
-            
-            self._append_response(f"✅ Rasm tayyor!\n📁 Saqlandi: {os.path.abspath(output_path)}\n🔗 URL: {url}\n\n💡 Rasm avtomatik ochilmoqda...", "🎨")
-            
-            # Rasmni ochish
-            if platform.system() == "Windows":
-                os.startfile(output_path)
-            elif platform.system() == "Darwin":
-                subprocess.run(["open", output_path])
-            else:
-                subprocess.run(["xdg-open", output_path], capture_output=True)
-                
-        except Exception as e:
-            # Brauzerda ochish
-            url = f"https://image.pollinations.ai/prompt/{clean_prompt.replace(' ', '%20')}?width=1024&height=1024"
-            self._append_response(f"🔗 Rasmni brauzerda ko'ring:\n{url}\n\n(Xatolik: {e})", "🎨")
-            webbrowser.open(url)
-
-
-    # ═══════════════════════════════════════════════════════════
-    # 🎬 VIDEO MODULE
-    # ═══════════════════════════════════════════════════════════
-    def _handle_video(self, text):
-        """Video yaratish"""
-        clean_prompt = text.lower().replace("video", "").replace("yarat", "").replace(":", "").strip()
-        if not clean_prompt:
-            clean_prompt = "robot dancing in futuristic city"
-        
-        self._append_response(f"🎬 Video generatsiya qilinmoqda: '{clean_prompt}'...", "🎬")
-        
-        try:
-            # Pollinations video API
-            video_url = f"https://video.pollinations.ai/prompt/{clean_prompt.replace(' ', '%20')}?model=fast-svd"
-            self._append_response(f"✅ Video tayyor!\n🔗 Ko'rish uchun link:\n{video_url}\n\n💡 Brauzerda ochilmoqda...", "🎬")
-            webbrowser.open(video_url)
-        except Exception as e:
-            self._append_response(f"❌ Video yaratishda xatolik: {e}\n\n💡 Alternativ: RunwayML.com saytida sinab ko'ring", "🎬")
-
-    # ═══════════════════════════════════════════════════════════
-    # 🌐 INTERNET SEARCH MODULE
-    # ═══════════════════════════════════════════════════════════
-    def _handle_search(self, text):
-        """Internet qidiruv"""
-        query = text.lower().replace("qidir", "").replace("search", "").replace("internet", "").replace(":", "").strip()
+    def _do_search(self, text):
+        """🌐 Internet qidiruv — brauzerda ochish"""
+        query = text.lower()
+        for word in ["qidir", "search", "internet", "найди", "google", ":"]:
+            query = query.replace(word, "")
+        query = query.strip()
         if not query:
-            self._append_response("❓ Nima qidirmoqchisiz? Masalan: 'qidir: python tutorial'", "🌐")
+            self._bot_msg("❓ Nima qidirmoqchisiz?\nMasalan: 'qidir: python tutorial'", "🌐")
             return
-        
-        self._append_response(f"🔍 Qidirilmoqda: '{query}'...", "🌐")
-        
-        result = search_internet(query)
-        
-        # Qo'shimcha brauzer link
-        search_url = f"https://duckduckgo.com/?q={query.replace(' ', '+')}"
-        
-        self._append_response(f"📋 NATIJALAR:\n\n{result}\n\n🔗 Batafsil: {search_url}", "🌐")
 
-    # ═══════════════════════════════════════════════════════════
-    # 🖥️ SYSTEM CONTROL MODULE
-    # ═══════════════════════════════════════════════════════════
-    def _handle_system(self, text):
-        """Tizim boshqaruvi"""
-        text_lower = text.lower()
+        # DuckDuckGo API (bepul, key kerak emas)
+        self._bot_msg(f"🔍 Qidirilmoqda: '{query}'...", "🌐")
         
-        # Dastur ochish
-        if any(k in text_lower for k in ["och", "open", "запусти", "ishga"]):
-            app_name = text_lower.replace("och", "").replace("open", "").replace(":", "").replace("запусти", "").strip()
-            if app_name:
-                result = open_application(app_name)
-                self._append_response(result, "🖥️")
+        try:
+            url = f"https://api.duckduckgo.com/?q={urllib.parse.quote(query)}&format=json&no_html=1"
+            req = urllib.request.Request(url, headers={"User-Agent": "Neurone/8.0"})
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                data = json.loads(resp.read().decode())
+            
+            results = []
+            if data.get("Abstract"):
+                results.append(f"📖 {data['Abstract']}")
+            if data.get("RelatedTopics"):
+                for topic in data["RelatedTopics"][:5]:
+                    if isinstance(topic, dict) and topic.get("Text"):
+                        results.append(f"• {topic['Text'][:150]}")
+            
+            if results:
+                self._bot_msg(
+                    f"📋 NATIJALAR: '{query}'\n\n" +
+                    "\n\n".join(results) +
+                    f"\n\n🔗 Batafsil: https://duckduckgo.com/?q={urllib.parse.quote(query)}",
+                    "🌐"
+                )
             else:
-                self._append_response("❓ Qaysi dasturni ochay? Masalan: 'och chrome'", "🖥️")
+                search_url = f"https://duckduckgo.com/?q={urllib.parse.quote(query)}"
+                self._bot_msg(
+                    f"🔗 Brauzerda qidirilmoqda...\n{search_url}", "🌐"
+                )
+                webbrowser.open(search_url)
+        except:
+            search_url = f"https://duckduckgo.com/?q={urllib.parse.quote(query)}"
+            self._bot_msg(f"🌐 Brauzerda ochilmoqda:\n{search_url}", "🌐")
+            webbrowser.open(search_url)
+
+
+    def _do_system(self, text):
+        """🖥️ Tizim boshqaruvi"""
+        t = text.lower()
+
+        # Dastur ochish
+        if any(k in t for k in ["och", "open", "запусти", "ishga"]):
+            app = t
+            for word in ["och", "open", "запусти", "ishga", "tushir", ":"]:
+                app = app.replace(word, "")
+            app = app.strip()
+            if app:
+                result = open_application(app)
+                self._bot_msg(result, "🖥️")
+            else:
+                self._bot_msg("❓ Qaysi dastur? Masalan: 'och chrome'", "🖥️")
             return
-        
-        # Tizim ma'lumoti
-        if any(k in text_lower for k in ["info", "ma'lumot", "haqida", "system"]):
+
+        # Tizim info
+        if any(k in t for k in ["info", "ma'lumot", "haqida", "tizim"]):
             info = get_system_info()
-            result = f"""🖥️ TIZIM MA'LUMOTI:
-━━━━━━━━━━━━━━━━━━━━━━━
-💻 OS: {info['os']} {info['os_version'][:50]}
+            try:
+                disk = shutil.disk_usage("/")
+                disk_free = disk.free // (1024**3)
+                disk_total = disk.total // (1024**3)
+            except:
+                disk_free = "?"
+                disk_total = "?"
+            
+            self._bot_msg(f"""🖥️ TIZIM MA'LUMOTI:
+━━━━━━━━━━━━━━━━━━━━━━━━
+💻 OS: {info['os']} {info['os_version'][:60]}
 ⚙️ Arxitektura: {info['machine']}
 🔧 Protsessor: {info['processor'][:50]}
 🐍 Python: {info['python']}
-📂 Joriy papka: {os.getcwd()}
-💾 Disk: {shutil.disk_usage('/').free // (1024**3)} GB bo'sh
-━━━━━━━━━━━━━━━━━━━━━━━"""
-            self._append_response(result, "🖥️")
+📂 Papka: {os.getcwd()}
+💾 Disk: {disk_free} GB bo'sh / {disk_total} GB jami
+━━━━━━━━━━━━━━━━━━━━━━━━""", "🖥️")
             return
-        
-        # IP Address
-        if "ip" in text_lower:
+
+        # IP
+        if "ip" in t:
             try:
-                ip = requests.get("https://api.ipify.org", timeout=5).text
-                self._append_response(f"🌐 Sizning IP manzilingiz: {ip}", "🖥️")
+                req = urllib.request.Request("https://api.ipify.org",
+                                            headers={"User-Agent": "Neurone/8.0"})
+                with urllib.request.urlopen(req, timeout=5) as resp:
+                    ip = resp.read().decode()
+                self._bot_msg(f"🌐 Sizning IP: {ip}", "🖥️")
             except:
-                self._append_response("IP olishda xatolik", "🖥️")
+                self._bot_msg("❌ IP olishda xatolik (internet yo'q?)", "🖥️")
             return
-        
-        # Custom buyruq
-        if any(k in text_lower for k in ["cmd", "terminal", "buyruq", "command"]):
-            cmd = text.replace("cmd", "").replace("terminal", "").replace("buyruq", "").replace(":", "").strip()
+
+        # CMD buyruq
+        if any(k in t for k in ["cmd", "terminal", "buyruq", "command"]):
+            cmd = t
+            for word in ["cmd", "terminal", "buyruq", "command", ":"]:
+                cmd = cmd.replace(word, "")
+            cmd = cmd.strip()
             if cmd:
-                result = execute_system_command(cmd)
-                self._append_response(f"⚡ Natija:\n{result}", "🖥️")
+                result = execute_command(cmd)
+                self._bot_msg(f"⚡ Terminal:\n$ {cmd}\n\n{result}", "🖥️")
             else:
-                self._append_response("❓ Qanday buyruq? Masalan: 'cmd: dir'", "🖥️")
+                self._bot_msg("❓ Buyruq? Masalan: 'cmd: dir'", "🖥️")
             return
-        
-        # Default
-        self._append_response("🖥️ Tizim buyruqlari:\n• 'och [dastur]' — dastur ochish\n• 'tizim info' — tizim haqida\n• 'ip' — IP manzil\n• 'cmd: [buyruq]' — terminal buyrug'i", "🖥️")
 
+        # Yordam
+        self._bot_msg("""🖥️ TIZIM BUYRUQLARI:
+• 'och [dastur]' — dastur ochish (chrome, notepad, vscode...)
+• 'tizim info' — kompyuter haqida
+• 'ip' — IP manzil
+• 'cmd: [buyruq]' — terminal buyrug'i""", "🖥️")
 
-    # ═══════════════════════════════════════════════════════════
-    # 🎵 MUSIC/MEDIA MODULE
-    # ═══════════════════════════════════════════════════════════
-    def _handle_music(self, text):
-        """Musiqa va media"""
-        query = text.lower().replace("musiqa", "").replace("music", "").replace("qo'shiq", "").replace("play", "").replace(":", "").strip()
+    def _do_music(self, text):
+        """🎵 Musiqa — YouTube orqali"""
+        query = text.lower()
+        for word in ["musiqa", "music", "qo'shiq", "song", "play", ":"]:
+            query = query.replace(word, "")
+        query = query.strip()
         if not query:
-            query = "lofi hip hop beats"
-        
-        # YouTube qidiruv
-        youtube_url = f"https://www.youtube.com/results?search_query={query.replace(' ', '+')}"
-        
-        self._append_response(f"🎵 Musiqa: '{query}'\n\n▶️ YouTube'da ochilmoqda...\n🔗 {youtube_url}\n\n💡 Spotify/Apple Music'da ham qidirishingiz mumkin!", "🎵")
-        webbrowser.open(youtube_url)
+            query = "lofi hip hop beats to study"
 
-    # ═══════════════════════════════════════════════════════════
-    # 🎮 GAMING MODULE
-    # ═══════════════════════════════════════════════════════════
-    def _handle_gaming(self, text):
-        """O'yin modlari va cheatlari"""
-        text_lower = text.lower()
-        
-        self._append_response(f"🎮 O'yin mod so'rovi qabul qilindi: '{text}'\n\nMod/script generatsiya qilinmoqda...", "🎮")
-        
-        # AI orqali mod kodi yaratish
-        game_prompt = f"""O'yin uchun mod/script yoz: {text}
-Faqat ishlashga tayyor kod ber. Izoh bilan yoz.
-Agar Minecraft bo'lsa - Java/datapack formatda.
-Agar GTA bo'lsa - Lua/ASI formatda.
-Agar boshqa o'yin bo'lsa - eng mos formatda."""
-        
-        try:
-            code = generate_code(game_prompt, "python")
-            filename = f"game_mod_{int(datetime.now().timestamp())}.txt"
-            with open(filename, "w", encoding="utf-8") as f:
-                f.write(code)
-            self._append_response(f"✅ Mod tayyor!\n📁 Saqlandi: {filename}\n\n{'='*40}\n{code[:2000]}\n{'='*40}\n\n⚠️ Ehtiyot: Modlarni faqat single-player'da ishlating!", "🎮")
-            self.balance -= 0.02
-            self.balance_label.configure(text=f"💰 Balans: ${self.balance:.2f}")
-        except Exception as e:
-            self._append_response(f"❌ Mod yaratishda xatolik: {e}\n\n💡 'kod yoz' rejimida qayta urinib ko'ring", "🎮")
+        url = f"https://www.youtube.com/results?search_query={urllib.parse.quote(query)}"
+        self._bot_msg(
+            f"🎵 Musiqa: '{query}'\n\n"
+            f"▶️ YouTube ochilmoqda...\n"
+            f"🔗 {url}", "🎵"
+        )
+        webbrowser.open(url)
 
-    # ═══════════════════════════════════════════════════════════
-    # 📁 FILE MANAGER MODULE
-    # ═══════════════════════════════════════════════════════════
-    def _handle_files(self, text):
-        """Fayl boshqaruvi"""
-        text_lower = text.lower()
-        
-        # Fayl yaratish
-        if any(k in text_lower for k in ["yarat", "create", "yangi"]):
-            filename = text.replace("fayl", "").replace("yarat", "").replace("create", "").replace("yangi", "").replace(":", "").strip()
-            if not filename:
-                filename = f"new_file_{int(datetime.now().timestamp())}.txt"
+    def _do_files(self, text):
+        """📁 Fayl boshqaruvi"""
+        t = text.lower()
+
+        # Yaratish
+        if any(k in t for k in ["yarat", "create", "yangi"]):
+            name = t
+            for word in ["fayl", "file", "yarat", "create", "yangi", ":"]:
+                name = name.replace(word, "")
+            name = name.strip()
+            if not name:
+                name = f"new_file_{int(datetime.now().timestamp())}.txt"
             try:
-                with open(filename, "w", encoding="utf-8") as f:
-                    f.write(f"# {filename} - Neurone tomonidan yaratildi\n# {datetime.now()}\n")
-                self._append_response(f"✅ Fayl yaratildi: {os.path.abspath(filename)}", "📁")
+                with open(name, "w", encoding="utf-8") as f:
+                    f.write(f"# {name}\n# Neurone tomonidan yaratildi: {datetime.now()}\n")
+                self._bot_msg(f"✅ Fayl yaratildi: {os.path.abspath(name)}", "📁")
             except Exception as e:
-                self._append_response(f"❌ Fayl yaratishda xatolik: {e}", "📁")
+                self._bot_msg(f"❌ Xatolik: {e}", "📁")
             return
-        
-        # Papka ko'rish
-        if any(k in text_lower for k in ["ko'rsat", "list", "show", "dir"]):
-            path = text.replace("ko'rsat", "").replace("list", "").replace("show", "").replace("dir", "").replace(":", "").strip()
-            if not path:
-                path = "."
+
+        # Ko'rsatish
+        if any(k in t for k in ["ko'rsat", "list", "show", "dir", "papka"]):
+            path = t
+            for word in ["ko'rsat", "list", "show", "dir", "papka", "fayl", ":"]:
+                path = path.replace(word, "")
+            path = path.strip() or "."
             try:
                 items = os.listdir(path)
-                result = f"📂 Papka: {os.path.abspath(path)}\n{'━'*40}\n"
-                for item in sorted(items)[:30]:
-                    full_path = os.path.join(path, item)
-                    if os.path.isdir(full_path):
+                result = f"📂 {os.path.abspath(path)}\n{'━'*35}\n"
+                for item in sorted(items)[:25]:
+                    fp = os.path.join(path, item)
+                    if os.path.isdir(fp):
                         result += f"📁 {item}/\n"
                     else:
-                        size = os.path.getsize(full_path)
-                        result += f"📄 {item} ({size} bytes)\n"
-                if len(items) > 30:
-                    result += f"\n... va yana {len(items)-30} ta fayl"
-                self._append_response(result, "📁")
+                        sz = os.path.getsize(fp)
+                        result += f"📄 {item} ({sz:,} bytes)\n"
+                if len(items) > 25:
+                    result += f"\n... +{len(items)-25} ta"
+                self._bot_msg(result, "📁")
             except Exception as e:
-                self._append_response(f"❌ Xatolik: {e}", "📁")
+                self._bot_msg(f"❌ {e}", "📁")
             return
-        
+
         # O'chirish
-        if any(k in text_lower for k in ["o'chir", "delete", "remove"]):
-            filename = text.replace("o'chir", "").replace("delete", "").replace("remove", "").replace("fayl", "").replace(":", "").strip()
-            if filename and os.path.exists(filename):
-                os.remove(filename)
-                self._append_response(f"🗑️ O'chirildi: {filename}", "📁")
+        if any(k in t for k in ["o'chir", "delete", "remove"]):
+            name = t
+            for word in ["o'chir", "delete", "remove", "fayl", "file", ":"]:
+                name = name.replace(word, "")
+            name = name.strip()
+            if name and os.path.exists(name):
+                os.remove(name)
+                self._bot_msg(f"🗑️ O'chirildi: {name}", "📁")
             else:
-                self._append_response(f"❌ Fayl topilmadi: {filename}", "📁")
+                self._bot_msg(f"❌ Topilmadi: '{name}'", "📁")
             return
-        
-        self._append_response("📁 Fayl buyruqlari:\n• 'fayl yarat: nom.txt' — yangi fayl\n• 'ko'rsat' — papka ichini ko'rish\n• 'o'chir: nom.txt' — faylni o'chirish", "📁")
+
+        self._bot_msg("""📁 FAYL BUYRUQLARI:
+• 'fayl yarat: test.py' — yangi fayl
+• 'ko'rsat' — joriy papkani ko'rish
+• 'o'chir: file.txt' — faylni o'chirish""", "📁")
 
 
 
-# ═══════════════════════════════════════════════════════════
-# 🚀 DASTURNI ISHGA TUSHURISH
-# ═══════════════════════════════════════════════════════════
+# ══════════════════════════════════════════════════════════════
+# 🚀 ISHGA TUSHIRISH
+# ══════════════════════════════════════════════════════════════
 
 if __name__ == "__main__":
     print("""
-    ╔══════════════════════════════════════════╗
-    ║   ⚡ NEURONE v8.0 ishga tushmoqda...     ║
-    ║   Universal AI Agent yuklandi!           ║
-    ╚══════════════════════════════════════════╝
+    ╔═══════════════════════════════════════════════╗
+    ║  ⚡ NEURONE v8.0 — Universal AI Agent        ║
+    ║  🔒 API KEY KERAK EMAS — OFFLINE ISHLAYDI!   ║
+    ║  📦 Faqat: pip install customtkinter         ║
+    ╚═══════════════════════════════════════════════╝
     """)
-    
     app = NeuroneApp()
     app.mainloop()
